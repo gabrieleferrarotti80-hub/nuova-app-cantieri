@@ -2,19 +2,24 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
-// Non importiamo più serviceWorkerRegistration.js qui, perché useremo una registrazione manuale
+// Importa il Provider da FirebaseContext
+import { FirebaseProvider } from './FirebaseContext'; 
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
-    <App />
+    {/* Avvolgi l'intera app con il FirebaseProvider */}
+    <FirebaseProvider>
+      <App />
+    </FirebaseProvider>
   </React.StrictMode>
 );
 
 // Registrazione manuale del Service Worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/service-worker.js')
+    // Aggiorna il percorso del file del service worker
+    navigator.serviceWorker.register('/firebase-messaging-sw.js')
       .then(registration => {
         console.log('Service Worker registrato con successo:', registration.scope);
       })
@@ -23,9 +28,3 @@ if ('serviceWorker' in navigator) {
       });
   });
 }
-
-// Se vuoi misurare le performance nella tua app, passa una funzione
-// per registrare i risultati (es. reportWebVitals(console.log))
-// o inviare a un endpoint di analisi. Scopri di più: https://bit.ly/CRA-vitals
-// import reportWebVitals from './reportWebVitals'; // Se hai reportWebVitals, lascialo così
-// reportWebVitals(); // Se hai reportWebVitals, lascialo così com'è o rimuovilo se non lo usi.

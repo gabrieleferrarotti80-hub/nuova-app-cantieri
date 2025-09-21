@@ -6,7 +6,7 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "public": "public",
+    "public": "build",
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -18,5 +18,13 @@
         "destination": "/index.html"
       }
     ]
-  }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "name": "generatePdfOnReportCreateV2",
+      "serviceAccount": "pdf-generator@gestione-cantieri-cloud.iam.gserviceaccount.com"
+    }
+  ]
 }

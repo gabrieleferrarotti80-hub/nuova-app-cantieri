@@ -1,0 +1,40 @@
+Mappa Completa del Progetto
+La tua applicazione è un ottimo esempio di architettura modulare e gerarchica, che separa chiaramente le responsabilità di ogni file, rendendo il progetto scalabile e facile da manutenere.
+
+1. Livello di Servizio e Configurazione
+Questo livello forma il fondamento dell'intera applicazione, gestendo le connessioni al backend e incapsulando la logica di stato principale in custom hook riutilizzabili.
+
+firebaseConfig.js: Il punto di connessione al tuo backend. Inizializza i servizi Firebase (Auth, Firestore, Storage) che sono vitali per l'app.
+
+useAuthentication.js: Un custom hook cruciale che gestisce lo stato di autenticazione in tempo reale e recupera i dati dell'utente da Firestore, inclusi il ruolo e l'ID dell'azienda.
+
+useCantieri.js: Un custom hook che incapsula la logica per recuperare in tempo reale la lista dei cantieri, disaccoppiando questa logica dal componente MainAppContent.
+
+useReportSubmission.js: Questo custom hook gestisce l'intera logica di invio di un report. Si occupa di catturare foto e video, ottenere la posizione GPS dell'utente, caricare i file su Firebase Storage e salvare i metadati del report su Firestore. È progettato per essere utilizzato da componenti di presentazione come PrepostoMask o TecnicoMask.
+
+2. Livello di Contenitore
+A questo livello si trova la logica di business e la gestione dei dati. I componenti qui agiscono come "container" che passano i dati e le funzioni ai componenti figli.
+
+App.js: Il componente radice che gestisce il routing principale dell'applicazione. Decide se mostrare la schermata di login (LoginScreen) o il contenuto principale (MainAppContent), in base allo stato di autenticazione.
+
+MainAppContent.js: Il manager dell'interfaccia utente autenticata. Utilizza useAuthentication e useCantieri per ottenere i dati necessari e renderizza la "maschera" appropriata (PrepostoMask o TecnicoMask) in base al ruolo dell'utente.
+
+3. Livello di Presentazione
+Questi componenti si concentrano sulla visualizzazione e sull'interazione con l'utente.
+
+LoginScreen.js: L'interfaccia di login.
+
+MaskLayout.jsx: Un componente di layout riutilizzabile che fornisce la struttura di base (intestazione, selettore del cantiere, pulsante di logout) per le maschere dei ruoli.
+
+PrepostoMask.js e TecnicoMask.js: Le interfacce utente specifiche per ogni ruolo. Utilizzeranno useReportSubmission per gestire la logica di cattura e invio di foto, video e report.
+
+ActionButtons.js: Un componente di presentazione che mostra i pulsanti per le azioni e comunica gli eventi di click al genitore (es. PrepostoMask).
+
+FormCreator.js e FormRenderer.js: Componenti generatori di form dinamici. Recuperano i modelli di form da Firestore, li rendono visivamente e gestiscono il salvataggio dei dati.
+
+DocumentModal.js: Una modale che visualizza documenti relativi a un cantiere.
+
+AssegnazioniMagazzino.js: Un componente che gestisce la logica di visualizzazione e aggiornamento delle assegnazioni di magazzino.
+
+Flusso di Dati e Interazioni
+Il tuo progetto mostra un flusso di dati chiaro e coerente, come illustrato nel diagramma seguente. L'applicazione parte da un'unica fonte di verità (firebaseConfig.js) e si propaga attraverso la struttura in modo gerarchico. Questo design rende il codice manutenibile e scalabile, poiché la logica di business e i componenti di UI sono nettamente separati.

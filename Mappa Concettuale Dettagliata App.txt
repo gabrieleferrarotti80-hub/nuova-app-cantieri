@@ -1,0 +1,156 @@
+Mappa Concettuale Dettagliata del Progetto
+Questo documento descrive in dettaglio la struttura, le funzionalità e il flusso di dati dell'applicazione, espandendo la mappa concettuale visiva originale.
+
+1. Architettura dell'Applicazione
+L'app è costruita come una Single-Page Application (SPA) in React. L'intera interfaccia utente, la logica e la gestione dello stato sono contenute in un unico file App.jsx, che carica dinamicamente i componenti specifici per ogni ruolo.
+
+Frontend:
+
+Tecnologie: React, Tailwind CSS per lo styling, e heroicons per le icone.
+
+Componenti e Funzionalità:
+
+App.jsx: Il componente radice che gestisce l'autenticazione, reindirizza gli utenti e ospita gli altri componenti. Ora si occupa solo del routing e della visualizzazione delle maschere, delegando la logica di accesso a un componente dedicato.
+
+LoginScreen.js: Il nuovo componente che gestisce l'intera logica di accesso, inclusa la visualizzazione del form, la gestione dello stato di caricamento e la validazione delle credenziali.
+
+MaskLayout.jsx: Un nuovo componente di layout che fornisce una struttura comune a tutte le "maschere" dei ruoli (AmministratoreMask, PrepostoMask, ecc.). Include l'header, il selettore del cantiere e il pulsante di logout.
+
+ActionButtons.js: Un componente che raggruppa i pulsanti di azione principali per il Preposto (Fine Lavoro, Registra Video, Documenti), gestendone lo stato di attivazione/disattivazione.
+
+useReportSubmission.js: Un nuovo hook personalizzato che incapsula la logica per la creazione e l'invio dei report fotografici e video. Gestisce la cattura dei file, l'ottenimento della posizione GPS e l'invio dei dati alla Cloud Function.
+
+serviceWorkerRegistration.js: Un'utility che gestisce la registrazione e il ciclo di vita del service worker nel browser, un prerequisito fondamentale per abilitare le notifiche push.
+
+firebase-messaging-sw.js: Lo script del service worker che opera in background. È responsabile della ricezione dei messaggi inviati da Firebase Cloud Messaging (FCM) e della visualizzazione delle notifiche all'utente, anche quando l'app non è in esecuzione.
+
+AmministratoreMask.jsx, GestoreMask.jsx, PrepostoMask.jsx, TecnicoMask.jsx: Componenti che rappresentano l'interfaccia utente specifica per ciascun ruolo. Ora sono renderizzati all'interno di MaskLayout.
+
+AssegnazioniMagazzino.js: Componente specifico per la gestione e l'aggiornamento dello stato delle attrezzature assegnate.
+
+DocumentModal.js: Componente modale per visualizzare in modo pulito i documenti caricati su Cloud Storage.
+
+Backend (Serverless)::
+
+Servizi Firebase:
+
+firebaseConfig.js: Questo file è il punto di partenza per l'interazione con Firebase. Contiene le credenziali di configurazione del progetto e inizializza i vari servizi (Auth, Firestore, Storage), rendendoli disponibili all'intera applicazione. Nota: Queste credenziali sono duplicate anche in firebase-messaging-sw.js, in quanto lo script del service worker necessita di un'inizializzazione indipendente dal frontend.
+
+Authentication: Utilizzato per l'accesso tramite email e password. Gestisce la sessione utente e fornisce l'ID utente (uid).
+
+Firestore: Un database NoSQL che memorizza i dati del progetto. È la fonte di verità per tutti i dati dell'applicazione.
+
+Cloud Messaging (FCM): Gestisce le notifiche push. L'app registra il service worker (serviceWorkerRegistration.js), salva il token di notifica (fcmToken) nel documento utente su Firestore e utilizza lo script del service worker (firebase-messaging-sw.js) per visualizzare le notifiche in background.
+
+Cloud Storage: Utilizzato per archiviare file di grandi dimensioni come foto, video e documenti (reports/{userId}/{cantiereId}/{fileName}, documents/{cantiereId}/{fileName}).
+
+Cloud Functions: Una funzione serverless (salvaRilevazioneCantiere) riceve i dati del report dall'app, gestisce il salvataggio su Firestore e può eseguire altre logiche lato server.
+
+2. Ruoli Utente, Compiti e Maschere Dedicate
+L'app è progettata per supportare diversi profili professionali, ognuno con un'interfaccia e un set di permessi specifici.
+
+Amministratore (Titolare Azienda)
+
+Compiti:
+
+Monitoraggio globale delle attività aziendali.
+
+Panoramica dei cantieri e del personale.
+
+Maschera: AmministratoreMask.jsx.
+
+Gestore (Proprietario/IT/Admin)
+
+Compiti:
+
+Gestione Utenti: Creazione, modifica ed eliminazione di utenti tramite una comoda interfaccia. I dati degli utenti sono gestiti in tempo reale con onSnapshot per un aggiornamento immediato della UI.
+
+Gestione Cantieri: Aggiunta di nuovi cantieri (handleAddCantiere).
+
+Gestione Documenti: L'upload di file è gestito tramite la funzione handleUploadDocument, che carica il file su Cloud Storage e salva i metadati (nome e URL) nella collezione Firestore documents legata al cantiere.
+
+Importazione/Esportazione Dati: L'app supporta l'importazione e l'esportazione di dati utente da e verso file Excel (.xlsx), utilizzando la libreria xlsx per una gestione efficiente delle tabelle.
+
+Assegnazione e monitoraggio delle attrezzature.
+
+Maschera: GestoreMask.jsx.
+
+Preposto
+
+Compiti:
+
+Gestione dei cantieri (useCantieri): Visualizza i cantieri della propria azienda in tempo reale.
+
+Report fotografici/video: Sfrutta l'hook useReportSubmission per gestire l'intero ciclo di vita del report, dalla cattura dei file e della posizione GPS all'invio dei dati. I metadati del report vengono salvati su Firestore e i file multimediali su Cloud Storage.
+
+Documentazione del Cantiere: Può visualizzare documenti associati a un cantiere tramite il componente DocumentModal. Questo include la lettura di metadati da una collezione Firestore e l'apertura di URL da Cloud Storage.
+
+Gestione delle Assegnazioni del Magazzino: Accede all'interfaccia AssegnazioniMagazzino per visualizzare e aggiornare lo stato di un'assegnazione, aggiungendo anche delle note (handleUpdateStatus).
+
+Maschera: PrepostoMask.jsx.
+
+Tecnico
+
+Compiti:
+
+Visualizzazione delle proprie assegnazioni.
+
+Gestione dello stato delle attrezzature: Segnalazione di guasti, furti o restituzioni tramite un'interfaccia utente interattiva.
+
+Notifiche Push: L'app si registra per ricevere notifiche push, che possono essere usate per avvisare il tecnico di nuove assegnazioni.
+
+Maschera: TecnicoMask.jsx.
+
+3. Flusso di Autenticazione e Dati
+Il flusso utente è gestito in modo robusto e reattivo per garantire un'esperienza fluida.
+
+Stato Iniziale: L'app inizia con loadingAuth a true e mostra una schermata di caricamento.
+
+Autenticazione: Il componente LoginScreen gestisce l'accesso e, in caso di successo, chiama la funzione onLoginSuccess per passare il ruolo e l'ID dell'azienda al componente App.
+
+Recupero Dati Utente:
+
+Una volta che l'utente è autenticato, l'hook recupera il documento utente da Firestore (users/{uid}).
+
+Vengono estratti il ruolo (userRole) e l'ID dell'azienda (userAziendaId).
+
+Integrazione Notifiche Push:
+
+L'app chiede il permesso all'utente per le notifiche push.
+
+Se concesso, il file serviceWorkerRegistration.js registra il service worker. L'app genera un token FCM che viene salvato nel documento utente di Firestore, per future comunicazioni.
+
+Le notifiche verranno poi gestite in background dallo script firebase-messaging-sw.js che è registrato come service worker.
+
+Reindirizzamento Dinamico:
+
+L'app renderizza la maschera corretta (AmministratoreMask, PrepostoMask, ecc.) basandosi sul valore di userRole.
+
+Se il ruolo non è definito, l'utente riceve un messaggio di errore.
+
+4. Gestione Dati con Firestore e Cloud Storage
+Tutti i dati sono strutturati in collezioni interconnesse per supportare le funzionalità dell'app.
+
+Collezioni principali:
+
+users: Contiene i profili utente, inclusi ruolo, companyID, nome, cognome, e ora anche il campo fcmToken.
+
+cantieri: Dati sui cantieri, con un campo aziendaId per il filtraggio.
+
+attrezzature: Elenco di tutte le attrezzature, con informazioni come categoria, materiale e aziendaId.
+
+assegnazioni: Dati sulle attrezzature assegnate a specifici tecnici, con campi come tecnicoUid, stato, dataAssegnazione, e quantita.
+
+assegnazioniMagazzino: Nuova collezione che gestisce le assegnazioni del magazzino. Questo documento viene aggiornato con il statoAssegnazione e con le note aggiunte dall'utente.
+
+reports: Nuova collezione che memorizza i metadati dei report fotografici/video (userId, cantiereId, tipologia, data, fileUrls, location).
+
+documents: Nuova collezione che memorizza i metadati dei documenti (cantiereId, nomeDocumento, urlDocumento).
+
+Interazioni con i Dati:
+
+Lettura: I dati vengono recuperati in tempo reale utilizzando onSnapshot, garantendo che l'interfaccia utente si aggiorni non appena vengono apportate modifiche nel database.
+
+Scrittura/Aggiornamento: Le azioni degli utenti, come la segnalazione di un guasto o di un furto, aggiornano lo stato dei documenti in Firestore utilizzando updateDoc. Le query basate sull'ID dell'azienda assicurano che ogni utente visualizzi solo i dati pertinenti.
+
+Caricamento di file: Foto, video e documenti vengono prima caricati su Firebase Cloud Storage e successivamente inviati all'endpoint della Cloud Function. Solo gli URL vengono salvati in Firestore, per mantenere i documenti leggeri e veloci.

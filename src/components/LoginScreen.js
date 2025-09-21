@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { PowerIcon, UserIcon, EyeIcon, EyeSlashIcon, BuildingOfficeIcon } from '@heroicons/react/24/solid';
+import { PowerIcon, UserIcon, EyeIcon, EyeSlashIcon, LockClosedIcon } from '@heroicons/react/24/solid';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
 
@@ -10,40 +10,39 @@ const LoginScreen = ({ onLoginSuccess, onLogout }) => {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [isLoginDisabled, setIsLoginDisabled] = useState(true);
+    const [loginError, setLoginError] = useState('');
 
-    const validateForm = (email, password) => {
-        return email.length > 0 && password.length > 0;
-    };
+    useEffect(() => {
+        setIsLoginDisabled(!(email.length > 0 && password.length > 0));
+    }, [email, password]);
 
     const handleLogin = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setLoginError('');
         try {
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
-            // Correggi il nome della collezione da 'utenti' a 'users'
+            
+            // Recupera il documento dell'utente da Firestore per ottenere il ruolo
             const userDocRef = doc(db, 'users', user.uid); 
             const userDoc = await getDoc(userDocRef);
 
             if (userDoc.exists()) {
                 const userData = userDoc.data();
+                // Chiama la funzione onLoginSuccess con il ruolo e l'azienda dell'utente
                 onLoginSuccess(userData.ruolo, userData.azienda);
             } else {
                 console.error("Utente autenticato ma non trovato nel database.");
-                onLogout();
+                setLoginError("Credenziali non valide.");
+                await onLogout();
             }
         } catch (error) {
             console.error("Errore di login:", error);
-            // Non usare alert(), crea un div per gli errori
-            alert("Errore di login. Verifica email e password."); 
+            setLoginError("Errore di login. Controlla email e password.");
         } finally {
             setLoading(false);
         }
-    };
-
-    const handleInputChange = (setter, value) => {
-        setter(value);
-        setIsLoginDisabled(!validateForm(email, password));
     };
 
     return (
@@ -51,6 +50,11 @@ const LoginScreen = ({ onLoginSuccess, onLogout }) => {
             <div className="bg-white p-8 rounded-xl shadow-2xl w-full max-w-lg transform transition-all duration-500 hover:scale-105">
                 <h2 className="text-3xl font-bold text-center text-gray-800 mb-6">Accedi al tuo account</h2>
                 <form onSubmit={handleLogin} className="space-y-6">
+                    {loginError && (
+                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-md relative text-sm" role="alert">
+                            {loginError}
+                        </div>
+                    )}
                     <div>
                         <label className="block text-gray-700 text-sm font-semibold mb-2" htmlFor="email">
                             Email
@@ -60,9 +64,10 @@ const LoginScreen = ({ onLoginSuccess, onLogout }) => {
                                 type="email"
                                 id="email"
                                 value={email}
-                                onChange={(e) => handleInputChange(setEmail, e.target.value)}
+                                onChange={(e) => setEmail(e.target.value)}
                                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200"
                                 placeholder="La tua email"
+                                autocomplete="current-password"
                             />
                             <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                         </div>
@@ -76,9 +81,10 @@ const LoginScreen = ({ onLoginSuccess, onLogout }) => {
                                 type={showPassword ? 'text' : 'password'}
                                 id="password"
                                 value={password}
-                                onChange={(e) => handleInputChange(setPassword, e.target.value)}
+                                onChange={(e) => setPassword(e.target.value)}
                                 className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-200"
                                 placeholder="La tua password"
+                                autocomplete="current-password"
                             />
                             <button
                                 type="button"
@@ -87,7 +93,7 @@ const LoginScreen = ({ onLoginSuccess, onLogout }) => {
                             >
                                 {showPassword ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
                             </button>
-                            <BuildingOfficeIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                            <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                         </div>
                     </div>
                     <button
@@ -95,17 +101,9 @@ const LoginScreen = ({ onLoginSuccess, onLogout }) => {
                         disabled={isLoginDisabled || loading}
                         className={`w-full text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 transform hover:scale-105 ${isLoginDisabled || loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700'}`}
                     >
-                        {loading ? 'Accesso in corso...' : 'Accedi'}
+                        {loading ? 'Accedi' : 'Accedi'}
                     </button>
                 </form>
-            </div>
-            <div className="mt-8">
-                <button
-                    onClick={onLogout}
-                    className="flex items-center gap-2 text-white text-opacity-80 hover:text-opacity-100 transition-all duration-200"
-                >
-                    <PowerIcon className="h-5 w-5" /> Logout
-                </button>
             </div>
         </div>
     );
