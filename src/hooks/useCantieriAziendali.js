@@ -7,7 +7,7 @@ import { getAuth } from 'firebase/auth'; // Importazione corretta
  * @description Hook per recuperare in tempo reale i cantieri assegnati a un utente tecnico.
  */
 
-export const useCantieri = (db) => {
+export const useCantieriAziendali = (db) => {
     const [cantieri, setCantieri] = useState([]);
     const [loading, setLoading] = useState(true);
     const [companyID, setCompanyID] = useState(null);

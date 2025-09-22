@@ -1,0 +1,27 @@
+Fase 1: Prepara il codice 🧑‍💻
+Crea la build di produzione: Esegui questo comando per ottimizzare e comprimere il tuo codice. Questo passaggio è essenziale prima di caricare l'app.
+
+Bash
+
+npm run build
+Salva le modifiche su Git: Aggiungi i nuovi file (inclusa la cartella build generata) e crea un "punto di salvataggio".
+
+Bash
+
+git add .
+git commit -m "Messaggio descrittivo del commit"
+Fase 2: Pubblica online 🌐
+Carica le modifiche su GitHub: Spingi i tuoi cambiamenti nel repository online. Vercel, essendo collegato a GitHub, rileverà questa modifica.
+
+Bash
+
+git push
+Verifica il deploy di Preview: Vercel avvierà automaticamente un nuovo deploy di Preview. Questo è l'URL temporaneo per i tuoi test. Controlla che tutto funzioni correttamente.
+
+Fase 3: Rilascia la versione finale 🚀
+Deploy in produzione: Una volta che sei sicuro che la versione di preview funzioni, esegui questo comando per rendere la tua app accessibile a tutti sull'URL di produzione stabile.
+
+Bash
+
+vercel --prod
+Seguendo questi tre passaggi, la tua app sarà aggiornata e accessibile senza interruzioni.

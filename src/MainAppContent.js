@@ -1,9 +1,11 @@
 // File: src/MainAppContent.js
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuthentication } from './useAuthentication';
 import { useFirebaseData } from './FirebaseContext';
-import { useCantieri } from './hooks/useCantieri';
+import { useCantieriAziendali } from './hooks/useCantieriAziendali';
+import { useAssegnazioniCantiere } from './hooks/useAssegnazioniCantiere';
+
 import PrepostoMask from './components/PrepostoMask';
 import TecnicoMask from './components/TecnicoMask';
 
@@ -11,10 +13,32 @@ const MainAppContent = () => {
     const { currentUser, userRole, loadingAuth, userAziendaId, handleLogout } = useAuthentication();
     const { db } = useFirebaseData();
 
-    // La chiamata all'hook rimane la stessa, perché l'hook stesso gestisce la logica del ruolo
-    const { cantieri, loading: cantieriLoading } = useCantieri(db, currentUser, userRole, userAziendaId);
+    // Carica entrambi i set di dati in parallelo, indipendentemente dal ruolo.
+    const { cantieri: cantieriAssegnati, loading: assegnazioniLoading } = useAssegnazioniCantiere(db, currentUser);
+    const { cantieri: cantieriAziendali, loading: aziendaliLoading } = useCantieriAziendali(db, userAziendaId);
 
-    // Gestione degli stati di caricamento
+    // Unisci i cantieri in un unico array per i ruoli di preposto/titolare
+    const [combinedCantieri, setCombinedCantieri] = useState([]);
+
+    useEffect(() => {
+        if (userRole === 'preposto' || userRole === 'titolare azienda') {
+            if (!assegnazioniLoading && cantieriAssegnati.length > 0) {
+                setCombinedCantieri(cantieriAssegnati);
+            }
+        }
+        // Qui potresti unire anche i cantieri aziendali se necessario
+    }, [cantieriAssegnati, assegnazioniLoading, userRole]);
+
+    // Gestione degli stati di caricamento generali
+    const cantieriLoading = assegnazioniLoading || aziendaliLoading || !userAziendaId;
+
+    // LOG DI DEBUG
+    console.log("DEBUG MAIN APP: Stato corrente dei dati");
+    console.log("cantieriAssegnati:", cantieriAssegnati);
+    console.log("assegnazioniLoading:", assegnazioniLoading);
+    console.log("combinedCantieri:", combinedCantieri);
+    console.log("cantieriLoading:", cantieriLoading);
+
     if (loadingAuth || cantieriLoading) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-gray-100">
@@ -39,27 +63,30 @@ const MainAppContent = () => {
 
     const welcomeMessage = `Benvenuto, ${currentUser.nome || 'Utente'}!`;
 
-    if (userRole === 'preposto') {
+    // Scegli quale maschera visualizzare e quale prop 'cantieri' passare
+    if (userRole === 'preposto' || userRole === 'titolare azienda') {
         return (
             <PrepostoMask
                 user={currentUser}
                 onLogout={handleLogout}
-                cantieri={cantieri}
-                cantieriLoading={cantieriLoading}
+                // Passa i cantieri specifici dell'utente
+                cantieri={combinedCantieri}
+                cantieriLoading={assegnazioniLoading}
                 welcomeMessage={welcomeMessage}
                 userAziendaId={userAziendaId}
-                db={db} // <-- Aggiungi questa riga
+                db={db}
             />
         );
     } else if (userRole === 'tecnico') {
         return (
             <TecnicoMask
-            user={currentUser}
-            userData={{ companyID: userAziendaId, ruolo: userRole, ...currentUser }} // Modificato
-            onLogout={handleLogout}
-            cantieri={cantieri}
-            cantieriLoading={cantieriLoading}
-        />
+                user={currentUser}
+                userData={{ companyID: userAziendaId, ruolo: userRole, ...currentUser }}
+                onLogout={handleLogout}
+                // Passa i cantieri dell'intera azienda
+                cantieri={cantieriAziendali}
+                cantieriLoading={aziendaliLoading}
+            />
         );
     } else {
         return (
